@@ -40,7 +40,7 @@ Check a text for the watermark (the key must match the one used to generate):
 uv run python detect.py --key nullmark-secret-01 --text FILE:out.txt
 ```
 
-Useful knobs (both scripts): `--key`, `--context_len`, `--gamma`. Generation also takes `--delta`, `--temperature`, `--top_k`, `--seed`; detection takes `--alpha` and `--unique_contexts_only`. Run either script with `--help` for the full list.
+Useful knobs (both scripts): `--key`, `--context_len`, `--gamma`. Generation also takes `--delta`, `--temperature`, `--top_k`, `--seed`; detection takes `--alpha` and `--count_repeats` (by default, repeated context + character pairs are scored once). Run either script with `--help` for the full list.
 
 ## Tests
 

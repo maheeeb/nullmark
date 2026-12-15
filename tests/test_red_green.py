@@ -85,3 +85,26 @@ def test_random_tokens_not_detected():
 def test_too_short_input_raises():
     with pytest.raises(ValueError):
         detect_red_green([1, 2, 3], VOCAB, KEY, context_len=CTX_LEN)
+
+
+def test_repeated_pairs_scored_once_by_default():
+    # windows: (1,2,3)->4, (2,3,4)->1, (3,4,1)->2, (4,1,2)->3, (1,2,3)->4 [repeat], (2,3,4)->9
+    tokens = [1, 2, 3, 4, 1, 2, 3, 4, 9]
+    assert detect_red_green(tokens, VOCAB, KEY, context_len=CTX_LEN).num_scored == 5
+    assert detect_red_green(tokens, VOCAB, KEY, context_len=CTX_LEN, ignore_repeats=False).num_scored == 6
+
+
+def test_same_context_different_token_still_scored():
+    # (1,2,3)->4 and (1,2,3)->5 share a context but are independent draws from its green list
+    tokens = [1, 2, 3, 4, 0, 1, 2, 3, 5]
+    res = detect_red_green(tokens, VOCAB, KEY, context_len=CTX_LEN)
+    assert res.num_scored == 6
+
+
+def test_repetitive_text_does_not_fake_a_watermark():
+    # A run of one character c that is green after (c, c, c): every window is identical,
+    # so counting repeats turns a single green draw into a "perfect" watermark.
+    c = next(t for t in range(VOCAB) if green_mask(VOCAB, KEY, [t] * CTX_LEN)[t])
+    tokens = [c] * 200
+    assert detect_red_green(tokens, VOCAB, KEY, context_len=CTX_LEN, ignore_repeats=False).is_watermarked
+    assert not detect_red_green(tokens, VOCAB, KEY, context_len=CTX_LEN).is_watermarked

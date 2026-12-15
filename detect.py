@@ -42,7 +42,11 @@ def main():
     parser.add_argument("--context_len", type=int, default=3)
     parser.add_argument("--gamma", type=float, default=0.5)
     parser.add_argument("--alpha", type=float, default=0.01)
-    parser.add_argument("--unique_contexts_only", action="store_true")
+    parser.add_argument(
+        "--count_repeats",
+        action="store_true",
+        help="Score repeated (context, token) pairs every time (inflates z on repetitive text).",
+    )
     parser.add_argument("--device", default="cpu")
     args = parser.parse_args()
 
@@ -64,7 +68,7 @@ def main():
         context_len=args.context_len,
         gamma=args.gamma,
         alpha=args.alpha,
-        unique_contexts_only=args.unique_contexts_only,
+        ignore_repeats=not args.count_repeats,
     )
 
     verdict = "WATERMARKED" if res.is_watermarked else "NOT WATERMARKED"

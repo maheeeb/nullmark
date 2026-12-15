@@ -22,26 +22,33 @@ def detect_red_green(
     context_len: int = 3,
     gamma: float = 0.5,
     alpha: float = 0.01,
-    unique_contexts_only: bool = False,
+    ignore_repeats: bool = True,
 ) -> RedGreenDetectionResult:
-    """Test whether token_ids show significant Green-list alignment under key."""
+    """Test whether token_ids show significant Green-list alignment under key.
+
+    With ignore_repeats=True (the default), each (context, token) pair is scored
+    only the first time it appears. Repeats are not independent evidence: the same
+    context always yields the same green list, so a repeated n-gram would otherwise
+    count one coin flip many times and inflate the z-score.
+    """
     if context_len < 1:
         raise ValueError("context_len must be at least 1.")
     if len(token_ids) <= context_len:
         raise ValueError("Not enough tokens to form a context window and next token.")
 
-    seen_contexts: set[tuple[int, ...]] = set()
+    seen_pairs: set[tuple[int, ...]] = set()
     hits = 0
     scored = 0
 
     for idx in range(context_len, len(token_ids)):
         ctx = tuple(token_ids[idx - context_len : idx])
-        if unique_contexts_only:
-            if ctx in seen_contexts:
-                continue
-            seen_contexts.add(ctx)
-
         target_token = token_ids[idx]
+        if ignore_repeats:
+            pair = ctx + (target_token,)
+            if pair in seen_pairs:
+                continue
+            seen_pairs.add(pair)
+
         if not (0 <= target_token < vocab_size):
             continue
 
