@@ -8,3 +8,6 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Experiment raw data (re-downloaded and checksummed by experiments/generate_data.py)
+experiments/data/shakespeare/
