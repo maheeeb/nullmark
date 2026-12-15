@@ -23,6 +23,7 @@ def detect_red_green(
     gamma: float = 0.5,
     alpha: float = 0.01,
     ignore_repeats: bool = True,
+    skip_first: int = 0,
 ) -> RedGreenDetectionResult:
     """Test whether token_ids show significant Green-list alignment under key.
 
@@ -30,9 +31,14 @@ def detect_red_green(
     only the first time it appears. Repeats are not independent evidence: the same
     context always yields the same green list, so a repeated n-gram would otherwise
     count one coin flip many times and inflate the z-score.
+
+    skip_first leaves the first N tokens unscored (e.g. a human-written prompt)
+    while still using them as context for the tokens that follow.
     """
     if context_len < 1:
         raise ValueError("context_len must be at least 1.")
+    if skip_first < 0:
+        raise ValueError("skip_first must be non-negative.")
     if len(token_ids) <= context_len:
         raise ValueError("Not enough tokens to form a context window and next token.")
 
@@ -40,7 +46,7 @@ def detect_red_green(
     hits = 0
     scored = 0
 
-    for idx in range(context_len, len(token_ids)):
+    for idx in range(max(context_len, skip_first), len(token_ids)):
         ctx = tuple(token_ids[idx - context_len : idx])
         target_token = token_ids[idx]
         if ignore_repeats:

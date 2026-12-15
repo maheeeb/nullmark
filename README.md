@@ -37,8 +37,10 @@ uv run python generate.py --watermark --max_new_tokens 300 > out.txt
 Check a text for the watermark (the key must match the one used to generate):
 
 ```bash
-uv run python detect.py --key nullmark-secret-01 --text FILE:out.txt
+uv run python detect.py --key nullmark-secret-01 --text FILE:out.txt --prompt "Good Evening"
 ```
+
+`--prompt` tells the detector which leading text was written by a person. It is used as context but not scored, since only the generated part carries the watermark. Leave it out to score the whole text.
 
 Useful knobs (both scripts): `--key`, `--context_len`, `--gamma`. Generation also takes `--delta`, `--temperature`, `--top_k`, `--seed`; detection takes `--alpha` and `--count_repeats` (by default, repeated context + character pairs are scored once). Run either script with `--help` for the full list.
 

@@ -108,3 +108,35 @@ def test_repetitive_text_does_not_fake_a_watermark():
     tokens = [c] * 200
     assert detect_red_green(tokens, VOCAB, KEY, context_len=CTX_LEN, ignore_repeats=False).is_watermarked
     assert not detect_red_green(tokens, VOCAB, KEY, context_len=CTX_LEN).is_watermarked
+
+
+def _continue_watermarked(prefix: list[int], n_new: int, seed: int = 0) -> list[int]:
+    """Append n_new tokens to prefix, each green given the CTX_LEN tokens before it."""
+    rng = np.random.default_rng(seed)
+    tokens = list(prefix)
+    for _ in range(n_new):
+        mask = green_mask(VOCAB, KEY, tokens[-CTX_LEN:])
+        tokens.append(int(rng.choice(np.flatnonzero(mask))))
+    return tokens
+
+
+def test_skip_first_leaves_prompt_unscored():
+    prompt = [int(t) for t in np.random.default_rng(7).integers(0, VOCAB, size=12)]
+    tokens = _continue_watermarked(prompt, 40)
+    res = detect_red_green(tokens, VOCAB, KEY, context_len=CTX_LEN, skip_first=len(prompt))
+    # Every generated token is scored (no prompt token is), and each one is green
+    # only if the prompt's tail was used as context for the first few.
+    assert res.num_scored == 40
+    assert res.green_rate == 1.0
+
+
+def test_skip_first_shorter_than_context_changes_nothing():
+    tokens = _watermarked_tokens(50)
+    full = detect_red_green(tokens, VOCAB, KEY, context_len=CTX_LEN)
+    skipped = detect_red_green(tokens, VOCAB, KEY, context_len=CTX_LEN, skip_first=2)
+    assert full == skipped
+
+
+def test_skip_first_rejects_negative():
+    with pytest.raises(ValueError):
+        detect_red_green(_watermarked_tokens(10), VOCAB, KEY, context_len=CTX_LEN, skip_first=-1)
